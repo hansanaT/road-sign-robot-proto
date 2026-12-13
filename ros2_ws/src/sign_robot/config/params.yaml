@@ -1,0 +1,37 @@
+# params.yaml – parameters for the three sign_robot nodes.
+#
+# Loaded by launch/sign_robot.launch.py. Each top-level key is a node name.
+# The node code declares the same parameters with the same defaults, so a node
+# started with plain `ros2 run` behaves identically.
+
+camera_node:
+  ros__parameters:
+    # ESP32-CAM MJPEG stream, used at every stage (LED version and robot).
+    # A digit string such as "0" selects a local webcam instead.
+    # Override at launch time with:  source:=<url-or-index>
+    source: "http://192.168.1.200:81/stream"
+    fps: 15.0              # publish timer rate; only new frames are sent
+    width: 480             # frames are scaled down to fit inside width x height:
+    height: 270            # larger images are lost by Fast DDS (see camera_node.py)
+    reconnect_period: 2.0  # s between reconnect attempts when the stream drops
+    timeout_ms: 3000       # stream open/read timeout
+    frame_id: "camera"
+
+sign_detector:
+  ros__parameters:
+    # model_path / labels_path default to the installed models/ directory.
+    roi_frac: 0.5          # centre square side = roi_frac x shorter image side
+    min_conf: 0.90         # a frame votes for a sign only at or above this probability
+    vote_window: 7         # frames in the sliding vote window
+    vote_needed: 5         # votes one sign needs before it is published
+
+behaviour_node:
+  ros__parameters:
+    v_cruise: 0.2          # m/s in DRIVE
+    w_turn: 1.0            # rad/s while turning (positive = left)
+    t_turn: 2.0            # s per turn: long enough to see the LED in a video
+    # ===== ROBOT: calibrated 90-degree turn time — uncomment when the robot can turn on the floor =====
+    # t_turn: 1.6          # TODO(calibrate): time a real 90 deg turn at w_turn (later keys override earlier ones)
+    # ===== END ROBOT =====
+    cooldown: 2.0          # s a sign is ignored after its action ends
+    rate_hz: 10.0          # /cmd_vel publish rate (firmware watchdog is 500 ms)
