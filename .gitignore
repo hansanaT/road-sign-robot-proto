@@ -1,0 +1,16 @@
+# Required by AGENTS.md
+training/data/*
+!training/data/.gitkeep
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
+__pycache__/
+*.pyc
+.idea/
+
+# Local prototype environment and data (not part of the submission)
+.venv/
+datasets/
+captures/
+ptxas
+.pytest_cache/

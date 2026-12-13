@@ -1,0 +1,51 @@
+                               precision    recall  f1-score   support
+
+         Speed limit (20km/h)      0.938     1.000     0.968        60
+         Speed limit (30km/h)      0.981     0.983     0.982       720
+         Speed limit (50km/h)      0.968     0.983     0.976       750
+         Speed limit (60km/h)      0.924     0.973     0.948       450
+         Speed limit (70km/h)      0.988     0.979     0.983       660
+         Speed limit (80km/h)      0.964     0.898     0.930       630
+  End of speed limit (80km/h)      0.993     0.973     0.983       150
+        Speed limit (100km/h)      0.963     0.984     0.974       450
+        Speed limit (120km/h)      0.991     0.973     0.982       450
+                   No passing      0.996     1.000     0.998       480
+ No passing veh over 3.5 tons      1.000     0.991     0.995       660
+ Right-of-way at intersection      0.937     0.926     0.932       420
+                Priority road      0.988     0.958     0.973       690
+                        Yield      0.994     0.996     0.995       720
+                         Stop      0.968     1.000     0.984       270
+                  No vehicles      0.905     1.000     0.950       210
+    Veh > 3.5 tons prohibited      0.993     1.000     0.997       150
+                     No entry      1.000     0.981     0.990       360
+              General caution      0.978     0.895     0.934       390
+         Dangerous curve left      1.000     0.983     0.992        60
+        Dangerous curve right      0.938     1.000     0.968        90
+                 Double curve      0.802     0.989     0.886        90
+                   Bumpy road      1.000     0.783     0.879       120
+                Slippery road      0.900     0.960     0.929       150
+    Road narrows on the right      0.900     1.000     0.947        90
+                    Road work      0.930     0.994     0.961       480
+              Traffic signals      0.926     0.906     0.916       180
+                  Pedestrians      0.814     0.583     0.680        60
+            Children crossing      0.915     1.000     0.955       150
+            Bicycles crossing      0.908     0.989     0.947        90
+           Beware of ice/snow      0.791     0.733     0.761       150
+        Wild animals crossing      1.000     0.996     0.998       270
+   End speed + passing limits      0.923     1.000     0.960        60
+             Turn right ahead      0.986     0.995     0.991       210
+              Turn left ahead      0.984     1.000     0.992       120
+                   Ahead only      0.995     0.995     0.995       390
+         Go straight or right      0.975     0.983     0.979       120
+          Go straight or left      1.000     1.000     1.000        60
+                   Keep right      1.000     0.981     0.990       690
+                    Keep left      0.989     0.956     0.972        90
+         Roundabout mandatory      0.926     0.967     0.946        90
+            End of no passing      0.870     1.000     0.930        60
+End no passing veh > 3.5 tons      0.966     0.933     0.949        90
+
+                     accuracy                          0.968     12630
+                    macro avg      0.951     0.959     0.953     12630
+                 weighted avg      0.968     0.968     0.967     12630
+
+Test accuracy: 0.9678

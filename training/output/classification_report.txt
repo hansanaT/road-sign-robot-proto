@@ -1,0 +1,52 @@
+TrafficSignNet - GTSRB Test set (12630 images)
+Test accuracy: 0.9692
+
+                                                    precision    recall  f1-score   support
+
+                              Speed limit (20km/h)     0.9231    1.0000    0.9600        60
+                              Speed limit (30km/h)     0.9874    0.9778    0.9826       720
+                              Speed limit (50km/h)     0.9738    0.9920    0.9828       750
+                              Speed limit (60km/h)     0.9175    0.9644    0.9404       450
+                              Speed limit (70km/h)     0.9908    0.9773    0.9840       660
+                              Speed limit (80km/h)     0.9752    0.9349    0.9546       630
+                       End of speed limit (80km/h)     0.9527    0.9400    0.9463       150
+                             Speed limit (100km/h)     0.9582    0.9689    0.9635       450
+                             Speed limit (120km/h)     0.9818    0.9578    0.9696       450
+                                        No passing     0.9979    0.9958    0.9969       480
+      No passing for vehicles over 3.5 metric tons     1.0000    0.9924    0.9962       660
+             Right-of-way at the next intersection     0.9755    0.9476    0.9614       420
+                                     Priority road     0.9985    0.9667    0.9823       690
+                                             Yield     1.0000    0.9958    0.9979       720
+                                              Stop     0.9747    1.0000    0.9872       270
+                                       No vehicles     0.9204    0.9905    0.9541       210
+          Vehicles over 3.5 metric tons prohibited     0.9740    1.0000    0.9868       150
+                                          No entry     1.0000    0.9917    0.9958       360
+                                   General caution     0.9917    0.9231    0.9562       390
+                       Dangerous curve to the left     0.9831    0.9667    0.9748        60
+                      Dangerous curve to the right     0.8812    0.9889    0.9319        90
+                                      Double curve     0.9041    0.7333    0.8098        90
+                                        Bumpy road     0.9894    0.7750    0.8692       120
+                                     Slippery road     0.8380    1.0000    0.9119       150
+                         Road narrows on the right     0.9462    0.9778    0.9617        90
+                                         Road work     0.9713    0.9854    0.9783       480
+                                   Traffic signals     0.9505    0.9611    0.9558       180
+                                       Pedestrians     0.5714    1.0000    0.7273        60
+                                 Children crossing     0.9030    0.9933    0.9460       150
+                                 Bicycles crossing     0.9000    1.0000    0.9474        90
+                                Beware of ice/snow     0.9815    0.7067    0.8217       150
+                             Wild animals crossing     0.9487    0.9593    0.9540       270
+               End of all speed and passing limits     0.8824    1.0000    0.9375        60
+                                  Turn right ahead     0.9813    1.0000    0.9906       210
+                                   Turn left ahead     0.9917    1.0000    0.9959       120
+                                        Ahead only     0.9974    0.9744    0.9857       390
+                              Go straight or right     0.9524    1.0000    0.9756       120
+                               Go straight or left     0.9836    1.0000    0.9917        60
+                                        Keep right     0.9985    0.9855    0.9920       690
+                                         Keep left     0.9778    0.9778    0.9778        90
+                              Roundabout mandatory     0.8269    0.9556    0.8866        90
+                                 End of no passing     0.9091    1.0000    0.9524        60
+End of no passing by vehicles over 3.5 metric tons     0.9518    0.8778    0.9133        90
+
+                                          accuracy                         0.9692     12630
+                                         macro avg     0.9468    0.9613    0.9509     12630
+                                      weighted avg     0.9718    0.9692    0.9694     12630

@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<!--
+  sign_robot: road sign recognition -> behaviour state machine -> /cmd_vel.
+  Python-only (ament_python). TensorFlow, scikit-image etc. come from
+  requirements.txt via pip, not rosdep, so they are not listed here.
+-->
+<package format="3">
+  <name>sign_robot</name>
+  <version>0.1.0</version>
+  <description>Recognises GTSRB road signs from a camera and turns them into velocity commands for a mobile robot (CIS044-3 Advanced Robotics).</description>
+  <maintainer email="hansanathimeth@gmail.com">hansanaT</maintainer>
+  <license>MIT</license>
+
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>cv_bridge</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>python3-opencv</exec_depend>
+  <exec_depend>turtlesim</exec_depend>
+
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>
