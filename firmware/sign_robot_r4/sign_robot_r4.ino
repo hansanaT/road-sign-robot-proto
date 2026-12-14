@@ -4,7 +4,7 @@
 //
 // Role in the system:
 //   behaviour_node --/cmd_vel--> micro_ros_agent --USB serial--> this sketch (node "r4_base")
-/
+//
 // Safety: a watchdog stops everything (and blinks the red LED) if no cmd_vel
 // arrives for 500 ms or the micro-ROS agent is lost. behaviour_node publishes
 // at 10 Hz in every state, so the watchdog only trips on real failures.
@@ -91,7 +91,7 @@ const uint32_t FRAME_BLANK[3]   = {0x00000000, 0x00000000, 0x00000000};
 // ===== ROBOT: Wi-Fi credentials — when the robot runs untethered over Wi-Fi =====
 // char WIFI_SSID[]     = "your-ssid";
 // char WIFI_PASS[]     = "your-password";
-// char AGENT_IP[]      = "192.168.1.100";   laptop IP running micro_ros_agent udp4
+// char AGENT_IP[]      = "192.168.1.100";   // laptop IP running micro_ros_agent udp4
 // const uint16_t AGENT_PORT = 8888;
 // ===== END ROBOT =====
 
