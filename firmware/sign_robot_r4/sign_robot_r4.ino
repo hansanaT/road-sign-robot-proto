@@ -88,14 +88,14 @@ const uint32_t FRAME_RIGHT[3]   = {0x00000800, 0xC3FE3FE0, 0x0C008000};
 const uint32_t FRAME_STOP[3]    = {0x0F01F83F, 0xC3FC3FC3, 0xFC1F80F0};
 const uint32_t FRAME_BLANK[3]   = {0x00000000, 0x00000000, 0x00000000};
 
-// ===== ROBOT: Wi-Fi credentials — uncomment when the robot runs untethered over Wi-Fi =====
-// char WIFI_SSID[]     = "your-ssid";       // TODO(calibrate): your network name
-// char WIFI_PASS[]     = "your-password";   // TODO(calibrate): your network password
-// char AGENT_IP[]      = "192.168.1.100";   // TODO(calibrate): laptop IP running micro_ros_agent udp4
+// ===== ROBOT: Wi-Fi credentials — when the robot runs untethered over Wi-Fi =====
+// char WIFI_SSID[]     = "your-ssid";
+// char WIFI_PASS[]     = "your-password";
+// char AGENT_IP[]      = "192.168.1.100";   laptop IP running micro_ros_agent udp4
 // const uint16_t AGENT_PORT = 8888;
 // ===== END ROBOT =====
 
-// ===== ROBOT: battery constants — uncomment when the battery divider on A0 is wired =====
+// ===== ROBOT: battery constants — battery divider on A0 (optional: can be uncommented if you require battery status) =====
 // const float    VBAT_DIVIDER    = 3.0;    // divider ratio: A0 sees VBAT / 3
 // const float    ADC_REF_V       = 5.0;
 // const float    ADC_MAX         = 1023.0; // UNO R4 analogRead defaults to 10 bits
@@ -113,7 +113,7 @@ geometry_msgs__msg__Twist cmd_msg;
 
 ArduinoLEDMatrix matrix;
 
-// ===== ROBOT: battery micro-ROS objects — uncomment when the battery divider on A0 is wired =====
+// ===== ROBOT: battery micro-ROS objects — applies when the battery divider on A0 is wired =====
 // rcl_publisher_t   battery_pub;
 // rcl_timer_t       battery_timer;
 // std_msgs__msg__Float32 battery_msg;
@@ -184,8 +184,6 @@ void handleCmd(float v, float w) {
   cmd_received = true;
 }
 
-// Exactly one LED is lit. Turning wins over driving, so a turn-in-place is visible.
-// The LED matrix shows the same decision as a symbol.
 void updateLeds(float v, float w) {
   if (fabsf(w) > DEAD_BAND) {
     setLeds(w > 0, false, false, w < 0);          // +w = turn left (ROS convention)
@@ -203,17 +201,13 @@ void updateLeds(float v, float w) {
 }
 
 // Skid-steer mix: wheel speed = v -/+ w * track/2, normalised by the top speed
-// and clamped to [-1, 1]. Pure maths, so it is live even without motors.
+// and clamped to [-1, 1]. live even without motors.
 void computeWheelDuties(float v, float w, float &left, float &right) {
   const float half_track = TRACK_WIDTH_M / 2.0f;
   left  = constrain((v - w * half_track) / MAX_WHEEL_SPEED, -1.0f, 1.0f);
   right = constrain((v + w * half_track) / MAX_WHEEL_SPEED, -1.0f, 1.0f);
 }
 
-// ===== ROBOT: one L298N channel — uncomment when the motors are wired =====
-// Direction from the sign of duty, speed from its magnitude. Small duties are
-// lifted to at least MIN_PWM because TT motors stall below that on the floor.
-// TODO(calibrate): if one side spins backwards, swap that motor's two wires.
 void driveSide(uint8_t pin_a, uint8_t pin_b, uint8_t pin_en, float duty) {
   float mag = fabsf(duty);
   if (mag < DUTY_DEAD_BAND) {
@@ -229,14 +223,11 @@ void driveSide(uint8_t pin_a, uint8_t pin_b, uint8_t pin_en, float duty) {
 }
 // ===== END ROBOT =====
 
-// Empty on the LED-only build; the body is the ROBOT block inside.
 void driveMotors(float left, float right) {
   (void)left;   // silence unused warnings while the body is commented
   (void)right;
-  // ===== ROBOT: drive the motors — uncomment when the motors are wired =====
   driveSide(PIN_IN1, PIN_IN2, PIN_ENA, left);
   driveSide(PIN_IN3, PIN_IN4, PIN_ENB, right);
-  // ===== END ROBOT =====
 }
 
 // Watchdog / fault stop: zero command, motors off, red LED and matrix STOP blinking.
@@ -255,7 +246,7 @@ static void updateOutputs() {
     safeStop();
     return;
   }
-  // ===== ROBOT: low-battery cut-off — uncomment when the battery divider on A0 is wired =====
+  // ===== ROBOT: low-battery cut-off — applies when the battery divider on A0 is wired =====
   // if (battery_low) {
   //   safeStop();
   //   return;
@@ -273,7 +264,7 @@ void cmdVelCallback(const void *msgin) {
   handleCmd((float)msg->linear.x, (float)msg->angular.z);
 }
 
-// ===== ROBOT: battery timer callback — uncomment when the battery divider on A0 is wired =====
+// ===== ROBOT: battery timer callback — applies when the battery divider on A0 is wired =====
 // // Kept commented on USB power: A0 reads ~0 V there, which would block every command.
 // void batteryTimerCallback(rcl_timer_t *timer, int64_t last_call_time) {
 //   (void)last_call_time;
@@ -295,7 +286,7 @@ bool createEntities() {
   RCCHECK_BOOL(rclc_subscription_init_default(
       &cmd_sub, &node, ROSIDL_GET_MSG_TYPE_SUPPORT(geometry_msgs, msg, Twist), "cmd_vel"));
 
-  // ===== ROBOT: battery publisher + timer — uncomment when the battery divider on A0 is wired =====
+  // ===== ROBOT: battery publisher + timer — applies when the battery divider on A0 is wired =====
   // RCCHECK_BOOL(rclc_publisher_init_default(
   //     &battery_pub, &node, ROSIDL_GET_MSG_TYPE_SUPPORT(std_msgs, msg, Float32), "battery_voltage"));
   // RCCHECK_BOOL(rclc_timer_init_default(
@@ -308,7 +299,7 @@ bool createEntities() {
   RCCHECK_BOOL(rclc_executor_init(&executor, &support.context, EXECUTOR_HANDLES, &allocator));
   RCCHECK_BOOL(rclc_executor_add_subscription(&executor, &cmd_sub, &cmd_msg, &cmdVelCallback, ON_NEW_DATA));
 
-  // ===== ROBOT: add the battery timer to the executor — uncomment when the battery divider on A0 is wired =====
+  // ===== ROBOT: add the battery timer to the executor — applies when the battery divider on A0 is wired =====
   // RCCHECK_BOOL(rclc_executor_add_timer(&executor, &battery_timer));
   // ===== END ROBOT =====
   return true;
@@ -320,7 +311,7 @@ void destroyEntities() {
   RC_IGNORE(rmw_uros_set_context_entity_destroy_session_timeout(rmw_context, 0));
 
   RC_IGNORE(rcl_subscription_fini(&cmd_sub, &node));
-  // ===== ROBOT: destroy battery publisher + timer — uncomment when the battery divider on A0 is wired =====
+  // ===== ROBOT: destroy battery publisher + timer — applies when the battery divider on A0 is wired =====
   // RC_IGNORE(rcl_publisher_fini(&battery_pub, &node));
   // RC_IGNORE(rcl_timer_fini(&battery_timer));
   // ===== END ROBOT =====
@@ -341,7 +332,6 @@ void setup() {
   matrix.begin();  // starts the matrix refresh timer
   showFrame(FRAME_STOP);
 
-  // ===== ROBOT: motor pins — uncomment when the motors are wired =====
   pinMode(PIN_IN1, OUTPUT);
   pinMode(PIN_IN2, OUTPUT);
   pinMode(PIN_ENA, OUTPUT);
@@ -354,14 +344,13 @@ void setup() {
   digitalWrite(PIN_IN4, LOW);
   analogWrite(PIN_ENA, 0);
   analogWrite(PIN_ENB, 0);
-  // ===== END ROBOT =====
 
   // USB serial transport (laptop tethered). Agent:
   //   ros2 run micro_ros_agent micro_ros_agent serial --dev /dev/ttyACM0
-  // Comment this line out when you enable the Wi-Fi block below.
+  // Should be commented if the robot is used over WiFi
   set_microros_transports();
 
-  // ===== ROBOT: Wi-Fi transport — uncomment when the robot runs untethered (and comment out set_microros_transports() above) =====
+  // ===== ROBOT: Wi-Fi transport — applies when the robot runs untethered (comment out set_microros_transports() above) =====
   // // Agent: ros2 run micro_ros_agent micro_ros_agent udp4 --port 8888
   //set_microros_wifi_transports(WIFI_SSID, WIFI_PASS, AGENT_IP, AGENT_PORT);
   // ===== END ROBOT =====
