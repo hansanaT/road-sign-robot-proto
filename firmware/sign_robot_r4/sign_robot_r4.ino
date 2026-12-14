@@ -4,21 +4,12 @@
 //
 // Role in the system:
 //   behaviour_node --/cmd_vel--> micro_ros_agent --USB serial--> this sketch (node "r4_base")
-//
-// The sketch subscribes to cmd_vel (geometry_msgs/Twist) and:
-//   * NOW: shows the command on four LEDs (left / forward / stop / right) and
-//     as an arrow / stop symbol on the board's built-in 12x8 LED matrix.
-//   * LATER (real robot): also drives a 4WD skid-steer chassis through an L298N.
-// The robot-only code is already written below, but commented out in marked
-// ROBOT blocks (find them with: grep -n "===== ROBOT"). Uncommenting them
-// (Ctrl+/) is the only change needed - see README "Enabling the real robot".
-//
+/
 // Safety: a watchdog stops everything (and blinks the red LED) if no cmd_vel
 // arrives for 500 ms or the micro-ROS agent is lost. behaviour_node publishes
 // at 10 Hz in every state, so the watchdog only trips on real failures.
-//
-// No Serial.print anywhere: micro-ROS owns the USB serial port and any extra
-// bytes would corrupt the transport. The onboard LED (D13) shows the agent link.
+
+//The onboard LED (D13) shows the agent link.
 
 #include <micro_ros_arduino.h>
 
@@ -28,7 +19,7 @@
 #include <rclc/executor.h>
 #include <rmw_microros/rmw_microros.h>
 #include <geometry_msgs/msg/twist.h>
-#include <Arduino_LED_Matrix.h>  // built-in 12x8 matrix; ships with the UNO R4 board package
+#include <Arduino_LED_Matrix.h>  // built-in 12x8 matrix on UNO R4
 
 // ===== ROBOT: battery message type — uncomment when the battery divider on A0 is wired =====
 // #include <std_msgs/msg/float32.h>
@@ -54,14 +45,14 @@ extern "C" size_t arduino_transport_write(struct uxrCustomTransport *transport, 
 }
 
 // ----------------------------------------------------------------- pins
-// LED pins (active now, also kept on the real robot)
+// LED pins
 const uint8_t PIN_LED_LEFT    = 9;   // yellow, 680 ohm
 const uint8_t PIN_LED_FORWARD = 10;  // green,  680 ohm
 const uint8_t PIN_LED_STOP    = 11;  // red,    680 ohm
 const uint8_t PIN_LED_RIGHT   = 12;  // yellow, 680 ohm
 const uint8_t PIN_LED_LINK    = LED_BUILTIN;  // D13: on while the agent is connected
 
-// L298N pins (used only inside ROBOT blocks; fixed by the wiring design)
+// L298N pins
 const uint8_t PIN_IN1 = 2;   // left side direction
 const uint8_t PIN_IN2 = 4;   // left side direction
 const uint8_t PIN_ENA = 5;   // left side speed (PWM)
@@ -89,18 +80,6 @@ const float MAX_WHEEL_SPEED = 0.60;  // TODO(calibrate): time the robot over 1 m
 const int   MIN_PWM         = 110;   // TODO(calibrate): lowest PWM that turns the wheels on the floor
 
 // ----------------------------------------------------------------- LED matrix frames
-// 12x8 bitmaps for ArduinoLEDMatrix::loadFrame(): 96 pixels row by row, the
-// first (top-left, USB connector on the left) pixel in the top bit of word 0.
-// Generated from the ASCII art shown; O = LED on.
-//        OO                OO              O                    O
-//       OOOO               OO             OO                    OO
-//      OOOOOO              OO            OOOOOOOOO         OOOOOOOOO
-//     OOOOOOOO             OO            OOOOOOOOO         OOOOOOOOO
-//        OO             OOOOOOOO          OO                    OO
-//        OO              OOOOOO            O                    O
-//        OO               OOOO
-//        OO                OO
-//     FORWARD            REVERSE          LEFT               RIGHT
 const uint32_t FRAME_FORWARD[3] = {0x0600F01F, 0x83FC0600, 0x60060060};
 const uint32_t FRAME_REVERSE[3] = {0x06006006, 0x00603FC1, 0xF80F0060};
 const uint32_t FRAME_LEFT[3]    = {0x00010030, 0x07FC7FC3, 0x00100000};
@@ -232,22 +211,22 @@ void computeWheelDuties(float v, float w, float &left, float &right) {
 }
 
 // ===== ROBOT: one L298N channel — uncomment when the motors are wired =====
-// // Direction from the sign of duty, speed from its magnitude. Small duties are
-// // lifted to at least MIN_PWM because TT motors stall below that on the floor.
-// // TODO(calibrate): if one side spins backwards, swap that motor's two wires.
-// void driveSide(uint8_t pin_a, uint8_t pin_b, uint8_t pin_en, float duty) {
-//   float mag = fabsf(duty);
-//   if (mag < DUTY_DEAD_BAND) {
-//     digitalWrite(pin_a, LOW);
-//     digitalWrite(pin_b, LOW);
-//     analogWrite(pin_en, 0);
-//     return;
-//   }
-//   digitalWrite(pin_a, duty > 0 ? HIGH : LOW);
-//   digitalWrite(pin_b, duty > 0 ? LOW : HIGH);
-//   int pwm = MIN_PWM + (int)(mag * (255 - MIN_PWM));
-//   analogWrite(pin_en, constrain(pwm, 0, 255));
-// }
+// Direction from the sign of duty, speed from its magnitude. Small duties are
+// lifted to at least MIN_PWM because TT motors stall below that on the floor.
+// TODO(calibrate): if one side spins backwards, swap that motor's two wires.
+void driveSide(uint8_t pin_a, uint8_t pin_b, uint8_t pin_en, float duty) {
+  float mag = fabsf(duty);
+  if (mag < DUTY_DEAD_BAND) {
+    digitalWrite(pin_a, LOW);
+    digitalWrite(pin_b, LOW);
+    analogWrite(pin_en, 0);
+    return;
+  }
+  digitalWrite(pin_a, duty > 0 ? HIGH : LOW);
+  digitalWrite(pin_b, duty > 0 ? LOW : HIGH);
+  int pwm = MIN_PWM + (int)(mag * (255 - MIN_PWM));
+  analogWrite(pin_en, constrain(pwm, 0, 255));
+}
 // ===== END ROBOT =====
 
 // Empty on the LED-only build; the body is the ROBOT block inside.
@@ -255,8 +234,8 @@ void driveMotors(float left, float right) {
   (void)left;   // silence unused warnings while the body is commented
   (void)right;
   // ===== ROBOT: drive the motors — uncomment when the motors are wired =====
-  // driveSide(PIN_IN1, PIN_IN2, PIN_ENA, left);
-  // driveSide(PIN_IN3, PIN_IN4, PIN_ENB, right);
+  driveSide(PIN_IN1, PIN_IN2, PIN_ENA, left);
+  driveSide(PIN_IN3, PIN_IN4, PIN_ENB, right);
   // ===== END ROBOT =====
 }
 
@@ -363,18 +342,18 @@ void setup() {
   showFrame(FRAME_STOP);
 
   // ===== ROBOT: motor pins — uncomment when the motors are wired =====
-  // pinMode(PIN_IN1, OUTPUT);
-  // pinMode(PIN_IN2, OUTPUT);
-  // pinMode(PIN_ENA, OUTPUT);
-  // pinMode(PIN_ENB, OUTPUT);
-  // pinMode(PIN_IN3, OUTPUT);
-  // pinMode(PIN_IN4, OUTPUT);
-  // digitalWrite(PIN_IN1, LOW);   // motors off at boot
-  // digitalWrite(PIN_IN2, LOW);
-  // digitalWrite(PIN_IN3, LOW);
-  // digitalWrite(PIN_IN4, LOW);
-  // analogWrite(PIN_ENA, 0);
-  // analogWrite(PIN_ENB, 0);
+  pinMode(PIN_IN1, OUTPUT);
+  pinMode(PIN_IN2, OUTPUT);
+  pinMode(PIN_ENA, OUTPUT);
+  pinMode(PIN_ENB, OUTPUT);
+  pinMode(PIN_IN3, OUTPUT);
+  pinMode(PIN_IN4, OUTPUT);
+  digitalWrite(PIN_IN1, LOW);   // motors off at boot
+  digitalWrite(PIN_IN2, LOW);
+  digitalWrite(PIN_IN3, LOW);
+  digitalWrite(PIN_IN4, LOW);
+  analogWrite(PIN_ENA, 0);
+  analogWrite(PIN_ENB, 0);
   // ===== END ROBOT =====
 
   // USB serial transport (laptop tethered). Agent:
