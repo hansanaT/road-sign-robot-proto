@@ -6,7 +6,8 @@
 //   behaviour_node --/cmd_vel--> micro_ros_agent --USB serial--> this sketch (node "r4_base")
 //
 // The sketch subscribes to cmd_vel (geometry_msgs/Twist) and:
-//   * NOW: shows the command on four LEDs (left / forward / stop / right).
+//   * NOW: shows the command on four LEDs (left / forward / stop / right) and
+//     as an arrow / stop symbol on the board's built-in 12x8 LED matrix.
 //   * LATER (real robot): also drives a 4WD skid-steer chassis through an L298N.
 // The robot-only code is already written below, but commented out in marked
 // ROBOT blocks (find them with: grep -n "===== ROBOT"). Uncommenting them
@@ -27,6 +28,7 @@
 #include <rclc/executor.h>
 #include <rmw_microros/rmw_microros.h>
 #include <geometry_msgs/msg/twist.h>
+#include <Arduino_LED_Matrix.h>  // built-in 12x8 matrix; ships with the UNO R4 board package
 
 // ===== ROBOT: battery message type — uncomment when the battery divider on A0 is wired =====
 // #include <std_msgs/msg/float32.h>
@@ -86,11 +88,32 @@ const float TRACK_WIDTH_M   = 0.14;  // TODO(calibrate): measure wheel centre to
 const float MAX_WHEEL_SPEED = 0.60;  // TODO(calibrate): time the robot over 1 m at full duty
 const int   MIN_PWM         = 110;   // TODO(calibrate): lowest PWM that turns the wheels on the floor
 
+// ----------------------------------------------------------------- LED matrix frames
+// 12x8 bitmaps for ArduinoLEDMatrix::loadFrame(): 96 pixels row by row, the
+// first (top-left, USB connector on the left) pixel in the top bit of word 0.
+// Generated from the ASCII art shown; O = LED on.
+//        OO                OO              O                    O
+//       OOOO               OO             OO                    OO
+//      OOOOOO              OO            OOOOOOOOO         OOOOOOOOO
+//     OOOOOOOO             OO            OOOOOOOOO         OOOOOOOOO
+//        OO             OOOOOOOO          OO                    OO
+//        OO              OOOOOO            O                    O
+//        OO               OOOO
+//        OO                OO
+//     FORWARD            REVERSE          LEFT               RIGHT
+const uint32_t FRAME_FORWARD[3] = {0x0600F01F, 0x83FC0600, 0x60060060};
+const uint32_t FRAME_REVERSE[3] = {0x06006006, 0x00603FC1, 0xF80F0060};
+const uint32_t FRAME_LEFT[3]    = {0x00010030, 0x07FC7FC3, 0x00100000};
+const uint32_t FRAME_RIGHT[3]   = {0x00000800, 0xC3FE3FE0, 0x0C008000};
+// STOP: a filled octagon (rows 4, 6, 8, 8, 8, 8, 6, 4 LEDs wide, centred)
+const uint32_t FRAME_STOP[3]    = {0x0F01F83F, 0xC3FC3FC3, 0xFC1F80F0};
+const uint32_t FRAME_BLANK[3]   = {0x00000000, 0x00000000, 0x00000000};
+
 // ===== ROBOT: Wi-Fi credentials — uncomment when the robot runs untethered over Wi-Fi =====
-// char WIFI_SSID[]     = "your-ssid";       // TODO(calibrate): your network name
-// char WIFI_PASS[]     = "your-password";   // TODO(calibrate): your network password
-// char AGENT_IP[]      = "192.168.1.100";   // TODO(calibrate): laptop IP running micro_ros_agent udp4
-// const uint16_t AGENT_PORT = 8888;
+//char WIFI_SSID[]     = "SLT FIBRE_929";       // TODO(calibrate): your network name
+//char WIFI_PASS[]     = "hansanaHA@021027";   // TODO(calibrate): your network password
+//char AGENT_IP[]      = "192.168.1.45";   // TODO(calibrate): laptop IP running micro_ros_agent udp4
+//const uint16_t AGENT_PORT = 8888;
 // ===== END ROBOT =====
 
 // ===== ROBOT: battery constants — uncomment when the battery divider on A0 is wired =====
@@ -108,6 +131,8 @@ rcl_node_t        node;
 rcl_subscription_t cmd_sub;
 rclc_executor_t   executor;
 geometry_msgs__msg__Twist cmd_msg;
+
+ArduinoLEDMatrix matrix;
 
 // ===== ROBOT: battery micro-ROS objects — uncomment when the battery divider on A0 is wired =====
 // rcl_publisher_t   battery_pub;
@@ -154,6 +179,16 @@ static bool blinkPhase() {
   return (millis() / BLINK_HALF_MS) % 2 == 0;
 }
 
+// Show a frame on the LED matrix. Only reloads when the frame changes: the
+// matrix is refreshed from a timer interrupt, loop() just swaps its buffer.
+static void showFrame(const uint32_t *frame) {
+  static const uint32_t *shown = nullptr;
+  if (frame != shown) {
+    matrix.loadFrame(frame);
+    shown = frame;
+  }
+}
+
 static void setLeds(bool left, bool forward, bool stop, bool right) {
   digitalWrite(PIN_LED_LEFT, left ? HIGH : LOW);
   digitalWrite(PIN_LED_FORWARD, forward ? HIGH : LOW);
@@ -171,15 +206,20 @@ void handleCmd(float v, float w) {
 }
 
 // Exactly one LED is lit. Turning wins over driving, so a turn-in-place is visible.
+// The LED matrix shows the same decision as a symbol.
 void updateLeds(float v, float w) {
   if (fabsf(w) > DEAD_BAND) {
     setLeds(w > 0, false, false, w < 0);          // +w = turn left (ROS convention)
+    showFrame(w > 0 ? FRAME_LEFT : FRAME_RIGHT);
   } else if (v > DEAD_BAND) {
     setLeds(false, true, false, false);
+    showFrame(FRAME_FORWARD);
   } else if (v < -DEAD_BAND) {
     setLeds(false, blinkPhase(), false, false);   // reversing (teleop only)
+    showFrame(FRAME_REVERSE);
   } else {
     setLeds(false, false, true, false);
+    showFrame(FRAME_STOP);
   }
 }
 
@@ -220,10 +260,12 @@ void driveMotors(float left, float right) {
   // ===== END ROBOT =====
 }
 
-// Watchdog / fault stop: zero command, motors off, red LED blinking.
+// Watchdog / fault stop: zero command, motors off, red LED and matrix STOP blinking.
 static void safeStop() {
   driveMotors(0.0f, 0.0f);
-  setLeds(false, false, blinkPhase(), false);
+  const bool on = blinkPhase();
+  setLeds(false, false, on, false);
+  showFrame(on ? FRAME_STOP : FRAME_BLANK);
 }
 
 // Called every loop(): decide from the newest command, then drive the outputs.
@@ -317,6 +359,8 @@ void setup() {
   pinMode(PIN_LED_LINK, OUTPUT);
   setLeds(false, false, true, false);
   digitalWrite(PIN_LED_LINK, LOW);
+  matrix.begin();  // starts the matrix refresh timer
+  showFrame(FRAME_STOP);
 
   // ===== ROBOT: motor pins — uncomment when the motors are wired =====
   // pinMode(PIN_IN1, OUTPUT);
@@ -340,7 +384,7 @@ void setup() {
 
   // ===== ROBOT: Wi-Fi transport — uncomment when the robot runs untethered (and comment out set_microros_transports() above) =====
   // // Agent: ros2 run micro_ros_agent micro_ros_agent udp4 --port 8888
-  // set_microros_wifi_transports(WIFI_SSID, WIFI_PASS, AGENT_IP, AGENT_PORT);
+  //set_microros_wifi_transports(WIFI_SSID, WIFI_PASS, AGENT_IP, AGENT_PORT);
   // ===== END ROBOT =====
 
   agent_state = WAITING_AGENT;

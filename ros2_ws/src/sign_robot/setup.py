@@ -26,7 +26,7 @@ setup(
     install_requires=['setuptools'],
     zip_safe=True,
     maintainer='hansanaT',
-    maintainer_email='student@example.com',
+    maintainer_email='hansanathimeth@gmail.com',
     description='Road sign recognition to velocity commands for a mobile robot.',
     license='MIT',
     tests_require=['pytest'],
