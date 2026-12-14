@@ -110,10 +110,10 @@ const uint32_t FRAME_STOP[3]    = {0x0F01F83F, 0xC3FC3FC3, 0xFC1F80F0};
 const uint32_t FRAME_BLANK[3]   = {0x00000000, 0x00000000, 0x00000000};
 
 // ===== ROBOT: Wi-Fi credentials — uncomment when the robot runs untethered over Wi-Fi =====
-//char WIFI_SSID[]     = "SLT FIBRE_929";       // TODO(calibrate): your network name
-//char WIFI_PASS[]     = "hansanaHA@021027";   // TODO(calibrate): your network password
-//char AGENT_IP[]      = "192.168.1.45";   // TODO(calibrate): laptop IP running micro_ros_agent udp4
-//const uint16_t AGENT_PORT = 8888;
+// char WIFI_SSID[]     = "your-ssid";       // TODO(calibrate): your network name
+// char WIFI_PASS[]     = "your-password";   // TODO(calibrate): your network password
+// char AGENT_IP[]      = "192.168.1.100";   // TODO(calibrate): laptop IP running micro_ros_agent udp4
+// const uint16_t AGENT_PORT = 8888;
 // ===== END ROBOT =====
 
 // ===== ROBOT: battery constants — uncomment when the battery divider on A0 is wired =====
